@@ -1,4 +1,3 @@
-
 A real time chat application and challenge for me to learn encryption
 
 ## Build 
@@ -8,6 +7,12 @@ A real time chat application and challenge for me to learn encryption
 ## Dev
 
 `pnpm dev`
+
+## Deploy
+
+`pnpm deploy` deploys the static SPA Worker `chat` to Cloudflare Workers at [chat.nandanvarma.com](https://chat.nandanvarma.com).
+
+Firebase client config is read at build time from `VITE_FIREBASE_*` (see `.env.example`).
 
 ## Features
 
@@ -29,8 +34,9 @@ A real time chat application and challenge for me to learn encryption
 
 ## Built with
 
-- [Next.js](https://nextjs.org)
+- [Vite](https://vite.dev) + [React Router](https://reactrouter.com)
+- [Firebase](https://firebase.google.com) — Auth and Realtime Database
 - [shadcn-ui](https://ui.shadcn.com/)
-- Deployed on [Vercel](https://vercel.com)
+- Deployed on [Cloudflare Workers](https://workers.cloudflare.com) (static assets)
 - [Drizzle ORM](https://orm.drizzle.team/)
 - PostgreSQL deployed on [Turso](https://turso.tech/)
