@@ -6,7 +6,7 @@ import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function HomePage() {
   const { user, loading } = useAuth();
-  useDocumentTitle("Chats");
+  useDocumentTitle("Chats: Encrypted Real-Time Messaging in Your Browser");
 
   if (loading) {
     return (
@@ -31,6 +31,14 @@ export function HomePage() {
           <p className="text-sm text-muted-foreground">Encrypted real-time messaging</p>
         </div>
         <AuthForm />
+        <p className="text-center text-xs text-muted-foreground">
+          <a
+            href="https://www.nandan.fyi/projects/chat"
+            className="transition-colors hover:text-foreground"
+          >
+            by Nandan Varma
+          </a>
+        </p>
       </div>
     </main>
   );
