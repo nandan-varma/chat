@@ -3,14 +3,19 @@
     "chatrooms": {
       ".read": "auth != null",
       "$roomId": {
-        ".write": "auth != null && !data.exists() && newData.child('id').val() === $roomId && newData.child('owner_id').val() === auth.token.email"
+        ".write": "auth != null && auth.token.email != null && !data.exists() && newData.child('id').val() === $roomId && newData.child('owner_id').val() === auth.token.email && newData.child('members').child(auth.uid).val() === true",
+        "members": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && data.parent().parent().exists() && newData.val() === true"
+          }
+        }
       }
     },
     "messages": {
       "$roomId": {
-        ".read": "auth != null",
+        ".read": "auth != null && root.child('chatrooms').child($roomId).child('members').child(auth.uid).val() === true",
         "$messageId": {
-          ".write": "auth != null && !data.exists() && newData.child('id').val() === $messageId && root.child('chatrooms').child($roomId).exists()"
+          ".write": "auth != null && auth.token.email != null && !data.exists() && newData.child('id').val() === $messageId && newData.child('sender').val() === auth.token.email && root.child('chatrooms').child($roomId).exists() && root.child('chatrooms').child($roomId).child('members').child(auth.uid).val() === true && (root.child('chatrooms').child($roomId).child('isPasswordProtected').val() !== true || newData.child('encrypted').val() === true)"
         }
       }
     }
