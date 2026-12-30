@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { MessageList } from "@/components/message-view";
 import { Msg, Room } from "@/lib/data";
-import { GetMessagesFromFirebase, GetRoomDetails } from "@/lib/db";
+import { GetMessagesFromFirebase, GetRoomDetails, JoinRoom } from "@/lib/db";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ export function RoomPage() {
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [isPasswordValid, setIsPasswordValid] = useState(true);
+  const [roomError, setRoomError] = useState("");
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const messagesUnsubRef = useRef<(() => void) | undefined>(undefined);
@@ -66,15 +67,27 @@ export function RoomPage() {
           } else {
             const storedPassword = getRoomPassword(roomId);
             if (storedPassword && room.passwordHash) {
-              verifyPasswordHash(storedPassword, room.passwordHash).then((isValid) => {
+              verifyPasswordHash(storedPassword, room.passwordHash).then(async (isValid) => {
                 if (isValid) {
                   setIsPasswordValid(true);
-                  loadMessages();
+                  try {
+                    await JoinRoom(roomId);
+                    loadMessages();
+                  } catch (error) {
+                    console.error("Error joining room:", error);
+                    setIsPasswordValid(false);
+                    setPasswordPromptOpen(true);
+                    setPasswordError("Could not join room. Please try again.");
+                  }
                 } else {
                   localStorage.removeItem(`room_${roomId}`);
                   setPasswordPromptOpen(true);
                   setIsPasswordValid(false);
                 }
+              }).catch((error) => {
+                console.error("Error verifying room password:", error);
+                setPasswordPromptOpen(true);
+                setIsPasswordValid(false);
               });
             } else {
               setPasswordPromptOpen(true);
@@ -83,7 +96,13 @@ export function RoomPage() {
           }
         } else {
           setIsPasswordValid(true);
-          loadMessages();
+          JoinRoom(roomId)
+            .then(() => loadMessages())
+            .catch((error) => {
+              console.error("Error joining room:", error);
+              setRoomError("Could not join this room. Please try again.");
+              setIsLoading(false);
+            });
         }
       }).catch(() => {
         navigate("/room", { replace: true });
@@ -107,23 +126,29 @@ export function RoomPage() {
     try {
       const isValid = await verifyPasswordHash(password, currentRoom.passwordHash);
       if (isValid) {
+        await JoinRoom(roomId);
         localStorage.setItem(`room_${roomId}`, password);
         setPasswordPromptOpen(false);
         setPasswordError("");
         setIsPasswordValid(true);
+        setRoomError("");
         loadMessages();
       } else {
         setPasswordError("Incorrect password. Please try again.");
         setPassword("");
       }
-    } catch {
-      setPasswordError("Could not verify password. Please try again.");
-      setPassword("");
+    } catch (error) {
+      console.error("Error verifying password or joining room:", error);
+      setPasswordError("Could not join room. Please try again.");
     }
   };
 
   const handleNewMessage = (msg: Msg) => {
     setMessages((prev) => [...prev, msg]);
+  };
+
+  const handleMessageFailed = (msgId: string) => {
+    setMessages((prev) => prev.filter((msg) => msg.id !== msgId));
   };
 
   if (!user) return null;
@@ -216,6 +241,10 @@ export function RoomPage() {
             <Loader2 className="h-4 w-4 animate-spin" />
             <span className="text-sm">Loading messages…</span>
           </div>
+        ) : roomError ? (
+          <div className="flex items-center justify-center h-full">
+            <p className="text-sm text-destructive">{roomError}</p>
+          </div>
         ) : (
           <MessageList
             username={user.email ?? "Anonymous"}
@@ -238,6 +267,7 @@ export function RoomPage() {
           room_id={roomId}
           username={user.email ?? "Anonymous"}
           SendNewMessage={handleNewMessage}
+          OnSendFailed={handleMessageFailed}
           isDisabled={!isPasswordValid}
         />
       </div>

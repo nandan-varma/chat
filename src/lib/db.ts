@@ -1,5 +1,5 @@
-import { db } from "./firebase";
-import { ref, get, onValue, set, remove, type Unsubscribe } from "firebase/database";
+import { auth, db } from "./firebase";
+import { ref, get, onValue, set, type Unsubscribe } from "firebase/database";
 import type { Msg, Room } from "./data";
 import { v4 as uuidv4 } from "uuid";
 
@@ -49,15 +49,24 @@ export function AddRoom(room: Room): Promise<void> {
   if (!room.name || !room.id) {
     return Promise.reject(new Error("Room must have name and id"));
   }
+  const uid = auth.currentUser?.uid;
+  if (!uid) {
+    return Promise.reject(new Error("Not signed in"));
+  }
   const roomRef = ref(db, `chatrooms/${room.id}`);
-  return set(roomRef, { ...room, created_at: room.created_at || Date.now() });
+  return set(roomRef, {
+    ...room,
+    created_at: room.created_at || Date.now(),
+    members: { [uid]: true },
+  });
 }
 
-export function DeleteRoom(roomId: string): Promise<void> {
-  return Promise.all([
-    remove(ref(db, `chatrooms/${roomId}`)),
-    remove(ref(db, `messages/${roomId}`)),
-  ]).then(() => undefined);
+export function JoinRoom(roomId: string): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) {
+    return Promise.reject(new Error("Not signed in"));
+  }
+  return set(ref(db, `chatrooms/${roomId}/members/${uid}`), true);
 }
 
 export async function GetRoomDetails(roomId: string): Promise<Room | null> {

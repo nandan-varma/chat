@@ -8,6 +8,8 @@ import { Textarea } from "./ui/textarea"
 import { Msg } from "@/lib/data"
 import { SendMessageToFirebase } from "@/lib/db"
 import { encryptMessage, getRoomPassword } from "@/lib/encryption"
+import { auth } from "@/lib/firebase"
+import { toast } from "@/components/ui/use-toast"
 import { useState } from "react"
 import { SendHorizontal } from "lucide-react"
 
@@ -19,10 +21,11 @@ interface SendMessageProps {
   room_id: string
   username: string
   SendNewMessage: (msg: Msg) => void
+  OnSendFailed?: (messageId: string) => void
   isDisabled?: boolean
 }
 
-export function SendMessage({ room_id, username, SendNewMessage, isDisabled = false }: SendMessageProps) {
+export function SendMessage({ room_id, username, SendNewMessage, OnSendFailed, isDisabled = false }: SendMessageProps) {
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: { content: "" },
@@ -33,8 +36,9 @@ export function SendMessage({ room_id, username, SendNewMessage, isDisabled = fa
     if (!data.content.trim()) return
 
     setIsSending(true)
+    const messageId = v4()
+    let messageAdded = false
     try {
-      const messageId = v4()
       let content = data.content.trim()
       let isEncrypted = false
 
@@ -44,19 +48,27 @@ export function SendMessage({ room_id, username, SendNewMessage, isDisabled = fa
         isEncrypted = true
       }
 
+      const sender = auth.currentUser?.email ?? username
       const msg: Msg = {
         id: messageId,
-        sender: username,
+        sender,
         content,
         timestamp: Date.now(),
         encrypted: isEncrypted,
       }
 
       SendNewMessage(msg)
+      messageAdded = true
       await SendMessageToFirebase(room_id, msg)
       form.reset()
     } catch (error) {
       console.error("Error sending message:", error)
+      if (messageAdded) OnSendFailed?.(messageId)
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+        variant: "destructive",
+      })
     } finally {
       setIsSending(false)
     }
