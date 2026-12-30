@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "deploy": "cf deploy",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:rules": "pnpm dlx firebase-tools@16 emulators:exec --only database --project chats-nv \"node --test tests/\"",
+    "deploy:rules": "pnpm dlx firebase-tools@16 deploy --only database --project chats-nv"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
