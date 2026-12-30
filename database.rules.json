@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "chatrooms": {
+      ".read": "auth != null",
+      "$roomId": {
+        ".write": "auth != null && !data.exists() && newData.child('id').val() === $roomId && newData.child('owner_id').val() === auth.token.email"
+      }
+    },
+    "messages": {
+      "$roomId": {
+        ".read": "auth != null",
+        "$messageId": {
+          ".write": "auth != null && !data.exists() && newData.child('id').val() === $messageId && root.child('chatrooms').child($roomId).exists()"
+        }
+      }
+    }
+  }
+}
